@@ -3,3 +3,6 @@ numpy>=1.26
 torch>=2.2
 stable-baselines3>=2.3
 pytest>=8.0
+fastapi>=0.111
+uvicorn[standard]>=0.29
+pydantic>=2.7

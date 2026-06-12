@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Viticulture Companion</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Georgia', serif; background: #f5f0e8; color: #2c1810; min-height: 100vh; }
+
+    header {
+      background: #6b3a2a;
+      color: #f5e6d3;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.4rem; letter-spacing: 1px; }
+    header span { font-size: 0.85rem; opacity: 0.75; }
+
+    .container { max-width: 1100px; margin: 0 auto; padding: 24px 16px; }
+
+    /* ── Setup screen ── */
+    #setup-screen { max-width: 480px; margin: 60px auto; }
+    #setup-screen h2 { font-size: 1.3rem; margin-bottom: 20px; color: #6b3a2a; }
+    .player-row { display: flex; gap: 8px; margin-bottom: 8px; }
+    .player-row input { flex: 1; }
+    input[type=text], input[type=number], select {
+      border: 1px solid #c4a882;
+      background: #fffaf3;
+      padding: 8px 10px;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      width: 100%;
+    }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 4px;
+      padding: 9px 18px;
+      font-size: 0.88rem;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+    .btn-primary { background: #6b3a2a; color: #fff; }
+    .btn-secondary { background: #c4a882; color: #2c1810; }
+    .btn-danger { background: #a83232; color: #fff; }
+    .btn-sm { padding: 5px 10px; font-size: 0.8rem; }
+    .btn-icon { background: none; padding: 4px 6px; font-size: 1rem; color: #6b3a2a; }
+    #add-player-btn { margin-top: 4px; }
+    .form-label { font-size: 0.8rem; color: #7a5c3e; margin-bottom: 4px; display: block; }
+    .form-group { margin-bottom: 14px; }
+
+    /* ── Game screen ── */
+    #game-screen { display: none; }
+    .game-grid { display: grid; grid-template-columns: 1fr 320px; gap: 20px; }
+
+    /* Season badge */
+    .season-bar {
+      background: #6b3a2a;
+      color: #f5e6d3;
+      padding: 10px 16px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .season-badge {
+      font-size: 0.85rem;
+      background: rgba(255,255,255,0.2);
+      padding: 3px 10px;
+      border-radius: 12px;
+    }
+    .turn-info { font-size: 0.85rem; opacity: 0.8; margin-left: auto; }
+
+    /* Player cards */
+    .players-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; margin-bottom: 20px; }
+    .player-card {
+      background: #fffaf3;
+      border: 2px solid #c4a882;
+      border-radius: 8px;
+      padding: 12px;
+      position: relative;
+    }
+    .player-card.active { border-color: #6b3a2a; box-shadow: 0 0 0 2px #6b3a2a22; }
+    .player-card h3 { font-size: 0.95rem; margin-bottom: 8px; color: #6b3a2a; }
+    .player-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; font-size: 0.8rem; }
+    .stat { background: #f0e6d4; border-radius: 4px; padding: 5px 8px; }
+    .stat label { display: block; font-size: 0.7rem; color: #7a5c3e; margin-bottom: 2px; }
+    .stat-value { font-weight: bold; font-size: 1rem; }
+    .edit-player-btn { position: absolute; top: 8px; right: 8px; }
+    .active-badge {
+      position: absolute; top: -8px; left: 12px;
+      background: #6b3a2a; color: #fff;
+      font-size: 0.65rem; padding: 2px 7px; border-radius: 10px;
+    }
+
+    /* Recommendations panel */
+    .panel {
+      background: #fffaf3;
+      border: 1px solid #c4a882;
+      border-radius: 8px;
+      padding: 16px;
+    }
+    .panel h2 { font-size: 1rem; color: #6b3a2a; margin-bottom: 14px; border-bottom: 1px solid #e8d9c4; padding-bottom: 8px; }
+    .rec-card {
+      background: #f5f0e8;
+      border-left: 3px solid #6b3a2a;
+      border-radius: 0 6px 6px 0;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .rec-card.top { border-left-color: #b8860b; background: #fdf8ec; }
+    .rec-action { font-weight: bold; font-size: 0.88rem; text-transform: capitalize; margin-bottom: 3px; }
+    .rec-explanation { font-size: 0.78rem; color: #7a5c3e; margin-bottom: 5px; }
+    .rec-score { font-size: 0.72rem; color: #9a7a5a; }
+    .rec-badge { font-size: 0.65rem; background: #b8860b; color: #fff; padding: 1px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+
+    /* Move recorder */
+    .move-recorder { margin-top: 18px; }
+    .move-recorder h2 { font-size: 1rem; color: #6b3a2a; margin-bottom: 12px; border-bottom: 1px solid #e8d9c4; padding-bottom: 8px; }
+    .action-select-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .action-btn {
+      background: #f0e6d4;
+      border: 1px solid #c4a882;
+      border-radius: 5px;
+      padding: 8px 6px;
+      font-size: 0.78rem;
+      text-align: center;
+      cursor: pointer;
+      text-transform: capitalize;
+    }
+    .action-btn:hover { background: #e0d0bc; }
+    .action-btn.selected { background: #6b3a2a; color: #fff; border-color: #6b3a2a; }
+    .move-actions { display: flex; gap: 8px; margin-top: 10px; }
+
+    /* History */
+    .history-section { margin-top: 20px; }
+    .history-section h2 { font-size: 1rem; color: #6b3a2a; margin-bottom: 10px; }
+    .history-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    .history-table th { background: #6b3a2a; color: #f5e6d3; padding: 6px 10px; text-align: left; }
+    .history-table td { padding: 6px 10px; border-bottom: 1px solid #e8d9c4; }
+    .history-table tr:nth-child(even) td { background: #f5f0e8; }
+    .recommended-check { color: #6b8c3a; font-weight: bold; }
+
+    /* Edit player modal */
+    .modal-overlay {
+      display: none;
+      position: fixed; inset: 0;
+      background: rgba(0,0,0,0.4);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal {
+      background: #fffaf3;
+      border-radius: 10px;
+      padding: 24px;
+      width: 360px;
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+    }
+    .modal h2 { font-size: 1rem; color: #6b3a2a; margin-bottom: 16px; }
+    .modal-actions { display: flex; gap: 8px; margin-top: 16px; justify-content: flex-end; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px;
+      background: #3a6b2a; color: #fff;
+      padding: 10px 18px; border-radius: 6px;
+      font-size: 0.85rem;
+      opacity: 0; transition: opacity 0.3s;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 700px) {
+      .game-grid { grid-template-columns: 1fr; }
+      .action-select-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>🍷</div>
+  <h1>Viticulture Companion</h1>
+  <span id="game-id-label"></span>
+</header>
+
+<!-- ═══ SETUP SCREEN ═══ -->
+<div class="container" id="setup-screen">
+  <h2>New Game</h2>
+  <div id="player-rows">
+    <div class="player-row"><input type="text" placeholder="Player 1 name" class="player-name-input"></div>
+    <div class="player-row"><input type="text" placeholder="Player 2 name" class="player-name-input"></div>
+  </div>
+  <button class="btn-secondary btn-sm" id="add-player-btn" style="margin-bottom:16px">+ Add player</button>
+  <div class="form-group">
+    <label class="form-label">Starting coins per player</label>
+    <input type="number" id="starting-coins" value="4" min="0" max="20" style="width:80px">
+  </div>
+  <button class="btn-primary" id="start-game-btn">Start Game</button>
+</div>
+
+<!-- ═══ GAME SCREEN ═══ -->
+<div class="container" id="game-screen">
+  <div class="season-bar">
+    <div>
+      <div style="font-size:1rem;font-weight:bold" id="current-player-label">—</div>
+      <div style="font-size:0.8rem;opacity:0.8">Current turn</div>
+    </div>
+    <div class="season-badge" id="season-label">—</div>
+    <div class="season-badge" id="year-label">Year 1</div>
+    <div class="turn-info" id="turn-label">Turn 0</div>
+  </div>
+
+  <div class="game-grid">
+    <!-- Left: players + history -->
+    <div>
+      <div class="players-grid" id="players-grid"></div>
+
+      <!-- Move recorder -->
+      <div class="panel move-recorder">
+        <h2>Record Move — <span id="recorder-player-name">—</span></h2>
+        <div class="action-select-grid" id="action-buttons"></div>
+        <div id="details-area"></div>
+        <div class="move-actions">
+          <button class="btn-primary" id="record-move-btn">Record & Advance Turn</button>
+          <button class="btn-secondary" id="skip-turn-btn">Skip / Pass</button>
+        </div>
+      </div>
+
+      <!-- History -->
+      <div class="history-section">
+        <h2>Move History</h2>
+        <table class="history-table">
+          <thead><tr><th>#</th><th>Player</th><th>Season</th><th>Action</th><th>Recommended?</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Right: recommendations -->
+    <div>
+      <div class="panel">
+        <h2>Model Recommendations</h2>
+        <div id="recommendations-list"><p style="font-size:0.85rem;color:#9a7a5a">Loading…</p></div>
+        <button class="btn-secondary btn-sm" id="refresh-recs-btn" style="margin-top:10px;width:100%">Refresh</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit player modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <h2>Edit Player: <span id="edit-modal-title">—</span></h2>
+    <input type="hidden" id="edit-player-name">
+    <div class="form-group">
+      <label class="form-label">Victory Points</label>
+      <input type="number" id="edit-vp" min="0" max="50">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Coins (Lire)</label>
+      <input type="number" id="edit-coins" min="0">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Workers available</label>
+      <input type="number" id="edit-workers" min="0" max="6">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Structures built (comma-separated)</label>
+      <input type="text" id="edit-structures" placeholder="trellis, irrigation, windmill…">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Vine cards in hand (comma-separated)</label>
+      <input type="text" id="edit-vines" placeholder="Pinot, Sangiovese…">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Order cards in hand (comma-separated)</label>
+      <input type="text" id="edit-orders" placeholder="Order A, Order B…">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-secondary" id="edit-cancel-btn">Cancel</button>
+      <button class="btn-primary" id="edit-save-btn">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  const API = '';
+  let gameId = null;
+  let gameState = null;
+  let selectedAction = null;
+
+  // ── Setup ────────────────────────────────────────────────────────────────────
+
+  document.getElementById('add-player-btn').addEventListener('click', () => {
+    const rows = document.getElementById('player-rows');
+    const count = rows.querySelectorAll('.player-row').length + 1;
+    if (count > 6) return;
+    const row = document.createElement('div');
+    row.className = 'player-row';
+    row.innerHTML = `<input type="text" placeholder="Player ${count} name" class="player-name-input">`;
+    rows.appendChild(row);
+  });
+
+  document.getElementById('start-game-btn').addEventListener('click', async () => {
+    const names = [...document.querySelectorAll('.player-name-input')]
+      .map(i => i.value.trim()).filter(Boolean);
+    if (names.length < 2) { showToast('Enter at least 2 player names.', 'error'); return; }
+    const coins = parseInt(document.getElementById('starting-coins').value) || 4;
+    const res = await api('/games', 'POST', { player_names: names, starting_coins: coins });
+    gameId = res.game_id;
+    gameState = res.game;
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('game-screen').style.display = 'block';
+    document.getElementById('game-id-label').textContent = `Game ${gameId}`;
+    renderGame(gameState);
+    await fetchRecommendations();
+    await fetchActionList();
+  });
+
+  // ── Rendering ────────────────────────────────────────────────────────────────
+
+  async function fetchActionList() {
+    const res = await api('/meta/actions');
+    renderActionButtons(res.actions);
+  }
+
+  function renderActionButtons(actions) {
+    const grid = document.getElementById('action-buttons');
+    grid.innerHTML = '';
+    actions.forEach(action => {
+      const btn = document.createElement('button');
+      btn.className = 'action-btn';
+      btn.textContent = action.replace(/_/g, ' ');
+      btn.dataset.action = action;
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        selectedAction = action;
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function renderGame(state) {
+    gameState = state;
+    document.getElementById('current-player-label').textContent = state.current_player;
+    document.getElementById('season-label').textContent = capitalize(state.current_season);
+    document.getElementById('year-label').textContent = `Year ${state.current_year}`;
+    document.getElementById('turn-label').textContent = `Turn ${state.turn_number}`;
+    document.getElementById('recorder-player-name').textContent = state.current_player;
+
+    const grid = document.getElementById('players-grid');
+    grid.innerHTML = '';
+    state.players.forEach(p => {
+      const isActive = p.name === state.current_player;
+      const card = document.createElement('div');
+      card.className = `player-card${isActive ? ' active' : ''}`;
+      card.innerHTML = `
+        ${isActive ? '<div class="active-badge">Active</div>' : ''}
+        <h3>${p.name}</h3>
+        <div class="player-stats">
+          <div class="stat"><label>VP</label><div class="stat-value">${p.victory_points}</div></div>
+          <div class="stat"><label>Coins</label><div class="stat-value">${p.coins} 🪙</div></div>
+          <div class="stat"><label>Workers</label><div class="stat-value">${p.workers}/${p.total_workers}</div></div>
+          <div class="stat"><label>Structures</label><div class="stat-value">${p.structures.length}</div></div>
+        </div>
+        <div style="margin-top:8px;font-size:0.72rem;color:#7a5c3e">
+          ${p.vine_cards.length} vines · ${p.order_cards.length} orders
+          ${p.structures.length ? ' · ' + p.structures.join(', ') : ''}
+        </div>
+        <button class="btn-icon edit-player-btn" data-name="${p.name}" title="Edit">✏️</button>
+      `;
+      grid.appendChild(card);
+    });
+
+    document.querySelectorAll('.edit-player-btn').forEach(btn => {
+      btn.addEventListener('click', () => openEditModal(btn.dataset.name));
+    });
+
+    renderHistory(state.move_history);
+
+    if (state.game_over) {
+      showToast(`🎉 Game over! Winner: ${state.winner}`, 'success');
+    }
+  }
+
+  function renderRecommendations(data) {
+    const list = document.getElementById('recommendations-list');
+    if (!data.recommendations.length) {
+      list.innerHTML = '<p style="font-size:0.85rem;color:#9a7a5a">No recommendations available.</p>';
+      return;
+    }
+    list.innerHTML = data.recommendations.map((r, i) => `
+      <div class="rec-card ${i === 0 ? 'top' : ''}">
+        <div class="rec-action">
+          ${r.action_type.replace(/_/g, ' ')}
+          ${i === 0 ? '<span class="rec-badge">TOP</span>' : ''}
+        </div>
+        <div class="rec-explanation">${r.explanation}</div>
+        <div class="rec-score">Score: ${r.score}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderHistory(history) {
+    const tbody = document.getElementById('history-body');
+    tbody.innerHTML = '';
+    [...history].reverse().slice(0, 20).forEach(m => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${m.turn_number}</td>
+        <td>${m.player_name}</td>
+        <td>${capitalize(m.season)} Y${m.year}</td>
+        <td>${m.action_type.replace(/_/g, ' ')}</td>
+        <td>${m.was_recommended ? '<span class="recommended-check">✓</span>' : '—'}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  // ── Actions ──────────────────────────────────────────────────────────────────
+
+  document.getElementById('record-move-btn').addEventListener('click', async () => {
+    if (!selectedAction) { showToast('Select an action first.', 'error'); return; }
+    await recordAndAdvance(selectedAction);
+  });
+
+  document.getElementById('skip-turn-btn').addEventListener('click', async () => {
+    await recordAndAdvance('pass');
+  });
+
+  document.getElementById('refresh-recs-btn').addEventListener('click', fetchRecommendations);
+
+  async function recordAndAdvance(action) {
+    // Check if this matches the top recommendation
+    const topRec = document.querySelector('.rec-card.top .rec-action');
+    const topAction = topRec ? topRec.textContent.replace('TOP', '').trim().replace(/ /g, '_') : null;
+    const wasRecommended = topAction && action.replace(/ /g, '_') === topAction;
+
+    await api('/games/move', 'POST', {
+      game_id: gameId,
+      action_type: action,
+      details: {},
+      was_recommended: wasRecommended,
+    });
+
+    const res = await api('/games/advance', 'POST', { game_id: gameId });
+    renderGame(res.game);
+    renderRecommendations({ recommendations: res.recommendations });
+    selectedAction = null;
+    document.querySelectorAll('.action-btn').forEach(b => b.classList.remove('selected'));
+    showToast(`Move recorded: ${action.replace(/_/g, ' ')}`);
+  }
+
+  async function fetchRecommendations() {
+    if (!gameId) return;
+    const data = await api(`/games/${gameId}/recommendations`);
+    renderRecommendations(data);
+  }
+
+  // ── Edit player modal ────────────────────────────────────────────────────────
+
+  function openEditModal(playerName) {
+    const p = gameState.players.find(x => x.name === playerName);
+    if (!p) return;
+    document.getElementById('edit-modal-title').textContent = playerName;
+    document.getElementById('edit-player-name').value = playerName;
+    document.getElementById('edit-vp').value = p.victory_points;
+    document.getElementById('edit-coins').value = p.coins;
+    document.getElementById('edit-workers').value = p.workers;
+    document.getElementById('edit-structures').value = p.structures.join(', ');
+    document.getElementById('edit-vines').value = p.vine_cards.join(', ');
+    document.getElementById('edit-orders').value = p.order_cards.join(', ');
+    document.getElementById('edit-modal').classList.add('open');
+  }
+
+  document.getElementById('edit-cancel-btn').addEventListener('click', () => {
+    document.getElementById('edit-modal').classList.remove('open');
+  });
+
+  document.getElementById('edit-save-btn').addEventListener('click', async () => {
+    const name = document.getElementById('edit-player-name').value;
+    const split = str => str.split(',').map(s => s.trim()).filter(Boolean);
+    await api('/games/player', 'PATCH', {
+      game_id: gameId,
+      player_name: name,
+      victory_points: parseInt(document.getElementById('edit-vp').value),
+      coins: parseInt(document.getElementById('edit-coins').value),
+      workers: parseInt(document.getElementById('edit-workers').value),
+      structures: split(document.getElementById('edit-structures').value),
+      vine_cards: split(document.getElementById('edit-vines').value),
+      order_cards: split(document.getElementById('edit-orders').value),
+    });
+    document.getElementById('edit-modal').classList.remove('open');
+    const updated = await api(`/games/${gameId}`);
+    renderGame(updated);
+    await fetchRecommendations();
+    showToast(`${name} updated.`);
+  });
+
+  // ── Utilities ────────────────────────────────────────────────────────────────
+
+  async function api(path, method = 'GET', body = null) {
+    const opts = { method, headers: { 'Content-Type': 'application/json' } };
+    if (body) opts.body = JSON.stringify(body);
+    const res = await fetch(API + path, opts);
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ detail: res.statusText }));
+      showToast(err.detail || 'Request failed', 'error');
+      throw new Error(err.detail);
+    }
+    return res.json();
+  }
+
+  function showToast(msg, type = 'success') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.background = type === 'error' ? '#a83232' : '#3a6b2a';
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), 3000);
+  }
+
+  function capitalize(s) {
+    return s.charAt(0).toUpperCase() + s.slice(1);
+  }
+</script>
+</body>
+</html>
